@@ -649,6 +649,10 @@
 
   <script>
     const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSHj9GUAhdllSu57TlYdV5HwOIpdJNRumlfTw0y0O07rLRy7z4NkUBteIy04_v_T41R27aW-1YkJcbO/pub?output=csv";
+    const CSV_URLS = [
+      CSV_URL,
+      "https://docs.google.com/spreadsheets/d/e/2PACX-1vSHj9GUAhdllSu57TlYdV5HwOIpdJNRumlfTw0y0O07rLRy7z4NkUBteIy04_v_T41R27aW-1YkJcbO/pub?gid=0&single=true&output=csv"
+    ];
 
     const FALLBACK_QUESTIONS = [
       { question: "「守株待兔」比喻什麼？", correct: "拘泥舊法，不知變通", wrong: ["勤奮耕種", "樂於助人", "勇敢冒險"] },
@@ -809,24 +813,28 @@
           ? "載入題庫中…"
           : `網路不穩，第 ${attempt} 次重試…`;
 
-        try {
-          const response = await fetchWithTimeout(withCacheBuster(CSV_URL));
-          if (!response.ok) throw new Error("CSV response failed");
+        for (const csvUrl of CSV_URLS) {
+          try {
+            const response = await fetchWithTimeout(withCacheBuster(csvUrl));
+            if (!response.ok) throw new Error("CSV response failed");
 
-          const text = await response.text();
-          if (text.trimStart().startsWith("<")) {
-            throw new Error("CSV response looked like HTML");
+            const text = await response.text();
+            if (text.trimStart().startsWith("<")) {
+              throw new Error("CSV response looked like HTML");
+            }
+
+            const parsed = normalizeRows(parseCsv(text));
+            if (parsed.length === 0) throw new Error("CSV empty");
+
+            loadingText.textContent = `題庫讀取成功，共 ${parsed.length} 題。`;
+            return parsed;
+          } catch (error) {
+            // Try the next published CSV URL shape before counting this attempt as failed.
           }
+        }
 
-          const parsed = normalizeRows(parseCsv(text));
-          if (parsed.length === 0) throw new Error("CSV empty");
-
-          loadingText.textContent = `題庫讀取成功，共 ${parsed.length} 題。`;
-          return parsed;
-        } catch (error) {
-          if (attempt < 3) {
-            await sleep(retryDelays[attempt - 1]);
-          }
+        if (attempt < 3) {
+          await sleep(retryDelays[attempt - 1]);
         }
       }
 
