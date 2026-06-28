@@ -779,19 +779,60 @@
       }).filter((item) => item.question && item.correct && item.wrong.length > 0);
     }
 
-    async function loadQuestions() {
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    function withCacheBuster(url) {
+      const separator = url.includes("?") ? "&" : "?";
+      return `${url}${separator}t=${Date.now()}`;
+    }
+
+    async function fetchWithTimeout(url, timeoutMs = 8000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const response = await fetch(CSV_URL, { cache: "no-store" });
-        if (!response.ok) throw new Error("CSV response failed");
-        const text = await response.text();
-        const parsed = normalizeRows(parseCsv(text));
-        if (parsed.length === 0) throw new Error("CSV empty");
-        loadingText.textContent = `題庫讀取成功，共 ${parsed.length} 題。`;
-        return parsed;
-      } catch (error) {
-        loadingText.textContent = "CSV 抓不到，已改用內建範例題庫。";
-        return FALLBACK_QUESTIONS;
+        return await fetch(url, {
+          cache: "no-store",
+          signal: controller.signal
+        });
+      } finally {
+        clearTimeout(timer);
       }
+    }
+
+    async function loadQuestions() {
+      const retryDelays = [1000, 2000];
+
+      for (let attempt = 1; attempt <= 3; attempt += 1) {
+        loadingText.textContent = attempt === 1
+          ? "載入題庫中…"
+          : `網路不穩，第 ${attempt} 次重試…`;
+
+        try {
+          const response = await fetchWithTimeout(withCacheBuster(CSV_URL));
+          if (!response.ok) throw new Error("CSV response failed");
+
+          const text = await response.text();
+          if (text.trimStart().startsWith("<")) {
+            throw new Error("CSV response looked like HTML");
+          }
+
+          const parsed = normalizeRows(parseCsv(text));
+          if (parsed.length === 0) throw new Error("CSV empty");
+
+          loadingText.textContent = `題庫讀取成功，共 ${parsed.length} 題。`;
+          return parsed;
+        } catch (error) {
+          if (attempt < 3) {
+            await sleep(retryDelays[attempt - 1]);
+          }
+        }
+      }
+
+      loadingText.textContent = "載入失敗，改用內建題庫繼續";
+      await sleep(1500);
+      return FALLBACK_QUESTIONS;
     }
 
     function shuffle(items) {
@@ -1110,7 +1151,7 @@
     async function init() {
       showScreen("loading");
       questionBank = await loadQuestions();
-      setTimeout(startGame, 650);
+      startGame();
     }
 
     init();
