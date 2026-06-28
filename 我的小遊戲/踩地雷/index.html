@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>踩地雷</title>
+  <style>
+    :root {
+      --bg: #101318;
+      --panel: #181d25;
+      --panel-2: #202735;
+      --tile: #2a3342;
+      --tile-hover: #343f51;
+      --open: #151a22;
+      --line: #3c4657;
+      --text: #f6f0e8;
+      --muted: #b8c0cc;
+      --accent: #f3b665;
+      --accent-2: #78d5c5;
+      --danger: #ff6b6b;
+      --shadow: rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 15%, rgba(243, 182, 101, 0.18), transparent 28rem),
+        radial-gradient(circle at 80% 80%, rgba(120, 213, 197, 0.12), transparent 24rem),
+        linear-gradient(135deg, #0f1218 0%, #151922 54%, #101318 100%);
+      font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    }
+
+    .game {
+      width: min(94vw, 520px);
+      padding: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      background: rgba(24, 29, 37, 0.92);
+      box-shadow: 0 26px 70px var(--shadow);
+    }
+
+    .title {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 8vw, 3.8rem);
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .status {
+      min-width: 8.5rem;
+      color: var(--accent);
+      text-align: right;
+      font-weight: 800;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(16, 19, 24, 0.58);
+    }
+
+    .meter {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .meter:last-child {
+      align-items: end;
+    }
+
+    .label {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .value {
+      font-size: 1.5rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    button {
+      width: 54px;
+      height: 54px;
+      border: 1px solid rgba(243, 182, 101, 0.55);
+      border-radius: 8px;
+      color: #20160b;
+      background: linear-gradient(180deg, #ffd08a, var(--accent));
+      box-shadow: 0 10px 22px rgba(243, 182, 101, 0.18);
+      font-size: 1.65rem;
+      cursor: pointer;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 6px;
+      width: 100%;
+      aspect-ratio: 1;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #0d1015;
+      user-select: none;
+    }
+
+    .cell {
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      background: linear-gradient(180deg, var(--tile-hover), var(--tile));
+      color: var(--text);
+      font-size: clamp(1rem, 5.5vw, 1.85rem);
+      font-weight: 900;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .cell:hover {
+      transform: translateY(-1px);
+      border-color: rgba(243, 182, 101, 0.45);
+    }
+
+    .cell.open {
+      background: var(--open);
+      border-color: rgba(255, 255, 255, 0.05);
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.24);
+      cursor: default;
+    }
+
+    .cell.flagged {
+      background: linear-gradient(180deg, #3c3140, #2f2836);
+      color: var(--accent);
+    }
+
+    .cell.mine {
+      background: #442128;
+      color: var(--danger);
+    }
+
+    .cell.n1 { color: #66b7ff; }
+    .cell.n2 { color: #78d976; }
+    .cell.n3 { color: #ff7a6d; }
+    .cell.n4 { color: #a995ff; }
+    .cell.n5 { color: #ffbd5d; }
+    .cell.n6 { color: #67dfd6; }
+    .cell.n7 { color: #f58ad7; }
+    .cell.n8 { color: #dfe7ef; }
+
+    .hint {
+      margin: 14px 4px 0;
+      color: var(--muted);
+      text-align: center;
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 520px) {
+      .game {
+        padding: 16px;
+      }
+
+      .topbar {
+        gap: 8px;
+      }
+
+      .board {
+        gap: 4px;
+        padding: 6px;
+      }
+
+      .value {
+        font-size: 1.25rem;
+      }
+
+      button {
+        width: 48px;
+        height: 48px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game" aria-label="踩地雷遊戲">
+    <div class="title">
+      <div>
+        <h1>踩地雷</h1>
+        <p class="subtitle">9 x 9 盤面，10 顆地雷</p>
+      </div>
+      <div class="status" id="status">準備開始</div>
+    </div>
+
+    <div class="topbar">
+      <div class="meter">
+        <span class="label">剩餘地雷</span>
+        <span class="value" id="mineCount">10</span>
+      </div>
+      <button id="restart" type="button" aria-label="重新開始" title="重新開始">↻</button>
+      <div class="meter">
+        <span class="label">計時器</span>
+        <span class="value" id="timer">000</span>
+      </div>
+    </div>
+
+    <div class="board" id="board" aria-label="9 乘 9 踩地雷盤面"></div>
+    <p class="hint">左鍵翻開格子，右鍵插旗或取消旗子。</p>
+  </main>
+
+  <script>
+    const size = 9;
+    const totalMines = 10;
+    const boardEl = document.querySelector("#board");
+    const mineCountEl = document.querySelector("#mineCount");
+    const timerEl = document.querySelector("#timer");
+    const restartBtn = document.querySelector("#restart");
+    const statusEl = document.querySelector("#status");
+
+    let cells = [];
+    let gameOver = false;
+    let openedCount = 0;
+    let flags = 0;
+    let seconds = 0;
+    let timerId = null;
+    let started = false;
+
+    function createCell(row, col) {
+      return {
+        row,
+        col,
+        mine: false,
+        open: false,
+        flagged: false,
+        count: 0
+      };
+    }
+
+    function resetGame() {
+      cells = [];
+      gameOver = false;
+      openedCount = 0;
+      flags = 0;
+      seconds = 0;
+      started = false;
+      clearInterval(timerId);
+      timerId = null;
+      statusEl.textContent = "準備開始";
+      mineCountEl.textContent = totalMines;
+      timerEl.textContent = "000";
+      restartBtn.textContent = "↻";
+
+      for (let row = 0; row < size; row++) {
+        const line = [];
+        for (let col = 0; col < size; col++) {
+          line.push(createCell(row, col));
+        }
+        cells.push(line);
+      }
+
+      placeMines();
+      calculateCounts();
+      renderBoard();
+    }
+
+    function placeMines() {
+      const positions = new Set();
+      while (positions.size < totalMines) {
+        positions.add(Math.floor(Math.random() * size * size));
+      }
+
+      positions.forEach((position) => {
+        const row = Math.floor(position / size);
+        const col = position % size;
+        cells[row][col].mine = true;
+      });
+    }
+
+    function neighbors(row, col) {
+      const list = [];
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nextRow = row + dr;
+          const nextCol = col + dc;
+          if (nextRow >= 0 && nextRow < size && nextCol >= 0 && nextCol < size) {
+            list.push(cells[nextRow][nextCol]);
+          }
+        }
+      }
+      return list;
+    }
+
+    function calculateCounts() {
+      cells.flat().forEach((cell) => {
+        if (!cell.mine) {
+          cell.count = neighbors(cell.row, cell.col).filter((item) => item.mine).length;
+        }
+      });
+    }
+
+    function renderBoard() {
+      boardEl.innerHTML = "";
+      cells.flat().forEach((cell) => {
+        const el = document.createElement("div");
+        el.className = "cell";
+        el.setAttribute("role", "button");
+        el.setAttribute("aria-label", `第 ${cell.row + 1} 列，第 ${cell.col + 1} 欄`);
+        el.dataset.row = cell.row;
+        el.dataset.col = cell.col;
+
+        if (cell.open) {
+          el.classList.add("open");
+          if (cell.mine) {
+            el.classList.add("mine");
+            el.textContent = "💥";
+          } else if (cell.count > 0) {
+            el.classList.add(`n${cell.count}`);
+            el.textContent = cell.count;
+          }
+        } else if (cell.flagged) {
+          el.classList.add("flagged");
+          el.textContent = "🚩";
+        }
+
+        el.addEventListener("click", () => openCell(cell));
+        el.addEventListener("contextmenu", (event) => {
+          event.preventDefault();
+          toggleFlag(cell);
+        });
+        boardEl.appendChild(el);
+      });
+    }
+
+    function startTimer() {
+      if (started) return;
+      started = true;
+      statusEl.textContent = "遊戲中";
+      timerId = setInterval(() => {
+        seconds += 1;
+        timerEl.textContent = String(seconds).padStart(3, "0");
+      }, 1000);
+    }
+
+    function openCell(cell) {
+      if (gameOver || cell.open || cell.flagged) return;
+      startTimer();
+
+      cell.open = true;
+      openedCount += 1;
+
+      if (cell.mine) {
+        endGame(false);
+        return;
+      }
+
+      if (cell.count === 0) {
+        revealEmptyArea(cell);
+      }
+
+      if (openedCount === size * size - totalMines) {
+        endGame(true);
+        return;
+      }
+
+      renderBoard();
+    }
+
+    function revealEmptyArea(startCell) {
+      const queue = [startCell];
+
+      while (queue.length > 0) {
+        const current = queue.shift();
+        neighbors(current.row, current.col).forEach((next) => {
+          if (next.open || next.flagged || next.mine) return;
+          next.open = true;
+          openedCount += 1;
+          if (next.count === 0) {
+            queue.push(next);
+          }
+        });
+      }
+    }
+
+    function toggleFlag(cell) {
+      if (gameOver || cell.open) return;
+      startTimer();
+
+      if (!cell.flagged && flags >= totalMines) return;
+      cell.flagged = !cell.flagged;
+      flags += cell.flagged ? 1 : -1;
+      mineCountEl.textContent = totalMines - flags;
+      renderBoard();
+    }
+
+    function endGame(won) {
+      gameOver = true;
+      clearInterval(timerId);
+      timerId = null;
+      restartBtn.textContent = won ? "★" : "↻";
+      statusEl.textContent = won ? "過關成功" : "踩到地雷";
+
+      cells.flat().forEach((cell) => {
+        if (cell.mine) {
+          cell.open = true;
+        }
+        if (won && cell.mine) {
+          cell.flagged = true;
+        }
+      });
+
+      if (won) {
+        mineCountEl.textContent = "0";
+      }
+
+      renderBoard();
+    }
+
+    restartBtn.addEventListener("click", resetGame);
+    resetGame();
+  </script>
+</body>
+</html>

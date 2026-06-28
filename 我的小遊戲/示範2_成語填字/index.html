@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>成語填字</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --ink: #2f2118;
+      --paper: #f5e8c8;
+      --paper-deep: #e6cf9e;
+      --red: #b53831;
+      --red-deep: #7f241f;
+      --wood: #b8874f;
+      --wood-dark: #7a4d27;
+      --green: #408a51;
+      --shadow: rgba(74, 45, 24, 0.22);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Noto Serif TC", "PMingLiU", "MingLiU", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 18%, rgba(181, 56, 49, 0.08), transparent 16%),
+        radial-gradient(circle at 86% 12%, rgba(122, 77, 39, 0.1), transparent 14%),
+        linear-gradient(90deg, rgba(122, 77, 39, 0.05) 1px, transparent 1px),
+        linear-gradient(180deg, #fbefd0, var(--paper));
+      background-size: auto, auto, 28px 28px, auto;
+      padding: 24px;
+      overflow-x: hidden;
+    }
+
+    .map-link {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 30;
+      border: 2px solid var(--wood-dark);
+      border-radius: 8px;
+      background: rgba(255, 248, 226, 0.92);
+      color: var(--red-deep);
+      padding: 9px 12px;
+      text-decoration: none;
+      font-weight: 900;
+      box-shadow: 0 4px 0 rgba(122, 77, 39, 0.32);
+    }
+
+    .app {
+      width: min(1040px, 100%);
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 14px;
+      margin-bottom: 18px;
+      border-bottom: 3px double rgba(127, 36, 31, 0.38);
+      padding-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--red-deep);
+      font-size: clamp(2.1rem, 6vw, 4.1rem);
+      line-height: 1;
+      letter-spacing: 0;
+      text-shadow: 0 3px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      font-weight: 900;
+    }
+
+    .pill {
+      min-width: 116px;
+      border: 2px solid var(--wood-dark);
+      border-radius: 8px;
+      background: rgba(255, 248, 226, 0.86);
+      box-shadow: 0 4px 0 rgba(122, 77, 39, 0.32);
+      padding: 9px 12px;
+      text-align: center;
+    }
+
+    .scroll {
+      border: 3px solid var(--wood-dark);
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.44), transparent 36%),
+        rgba(255, 248, 226, 0.78);
+      box-shadow: 0 10px 0 rgba(122, 77, 39, 0.45), 0 18px 28px var(--shadow);
+      padding: clamp(16px, 4vw, 30px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .scroll::before,
+    .scroll::after {
+      content: "";
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, rgba(122, 77, 39, 0.2), transparent);
+      pointer-events: none;
+    }
+
+    .scroll::before {
+      top: 12px;
+    }
+
+    .scroll::after {
+      bottom: 12px;
+    }
+
+    .idiom {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(8px, 2vw, 16px);
+      min-height: 132px;
+      margin: 8px 0 18px;
+      flex-wrap: wrap;
+    }
+
+    .char,
+    .slot {
+      width: clamp(58px, 14vw, 92px);
+      height: clamp(58px, 14vw, 92px);
+      display: grid;
+      place-items: center;
+      font-size: clamp(2rem, 7vw, 4rem);
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .char {
+      color: #1f1712;
+    }
+
+    .slot {
+      position: relative;
+      border: 3px solid var(--red);
+      background:
+        linear-gradient(45deg, transparent calc(50% - 1px), rgba(181, 56, 49, 0.5) 50%, transparent calc(50% + 1px)),
+        linear-gradient(-45deg, transparent calc(50% - 1px), rgba(181, 56, 49, 0.5) 50%, transparent calc(50% + 1px)),
+        linear-gradient(90deg, transparent calc(50% - 1px), rgba(181, 56, 49, 0.4) 50%, transparent calc(50% + 1px)),
+        linear-gradient(0deg, transparent calc(50% - 1px), rgba(181, 56, 49, 0.4) 50%, transparent calc(50% + 1px)),
+        rgba(255, 247, 225, 0.76);
+      color: rgba(181, 56, 49, 0.38);
+      box-shadow: inset 0 0 0 2px rgba(181, 56, 49, 0.18);
+    }
+
+    .slot.drag-over {
+      background-color: rgba(255, 220, 158, 0.9);
+      box-shadow: 0 0 22px rgba(181, 56, 49, 0.28), inset 0 0 0 2px rgba(181, 56, 49, 0.28);
+    }
+
+    .slot.filled {
+      color: var(--red);
+      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.7);
+      animation: stamp 260ms ease;
+    }
+
+    .slot.filled::after {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border: 2px solid rgba(181, 56, 49, 0.28);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: rotate(-9deg);
+    }
+
+    .feedback {
+      min-height: 116px;
+      border-top: 2px solid rgba(127, 36, 31, 0.22);
+      border-bottom: 2px solid rgba(127, 36, 31, 0.22);
+      padding: 14px 10px;
+      margin-bottom: 18px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+    }
+
+    .answer-panel {
+      display: none;
+      animation: fadeUp 240ms ease;
+    }
+
+    .answer-panel.show {
+      display: block;
+    }
+
+    .answer-title {
+      margin: 0 0 8px;
+      color: var(--green);
+      font-size: clamp(1.4rem, 4vw, 2rem);
+      font-weight: 900;
+    }
+
+    .meaning {
+      margin: 0;
+      font-size: clamp(1rem, 3vw, 1.22rem);
+      font-weight: 700;
+      line-height: 1.6;
+    }
+
+    .hint {
+      margin: 0;
+      color: rgba(47, 33, 24, 0.62);
+      font-weight: 800;
+    }
+
+    .cards-title {
+      margin: 0 0 12px;
+      color: var(--red-deep);
+      font-size: 1.25rem;
+    }
+
+    .card-bank {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(54px, 1fr));
+      gap: 10px;
+      min-height: 196px;
+      padding: 12px;
+      border: 2px dashed rgba(122, 77, 39, 0.42);
+      border-radius: 8px;
+      background: rgba(255, 248, 226, 0.48);
+      align-content: start;
+    }
+
+    .word-card {
+      min-height: 58px;
+      border: 2px solid var(--wood-dark);
+      border-radius: 8px;
+      background:
+        repeating-linear-gradient(90deg, rgba(122, 77, 39, 0.08) 0 6px, transparent 7px 15px),
+        linear-gradient(180deg, #ffe8ae, #eec77f);
+      color: #16100c;
+      display: grid;
+      place-items: center;
+      font-family: inherit;
+      font-size: clamp(1.55rem, 5vw, 2.25rem);
+      font-weight: 900;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      box-shadow: 0 5px 0 rgba(122, 77, 39, 0.55);
+      transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+    }
+
+    .word-card:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.04);
+    }
+
+    .word-card.dragging {
+      position: fixed;
+      z-index: 30;
+      width: 66px;
+      height: 66px;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(1.08);
+      box-shadow: 0 12px 24px rgba(74, 45, 24, 0.28);
+    }
+
+    .word-card.locked {
+      display: none;
+    }
+
+    .word-card.correct {
+      border-color: var(--green);
+      background: linear-gradient(180deg, #d8f2bc, #8fc56d);
+    }
+
+    .word-card.wrong {
+      animation: wrongFlash 200ms ease;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      margin-top: 18px;
+    }
+
+    .next-button,
+    .restart-button {
+      border: 2px solid var(--red-deep);
+      border-radius: 8px;
+      background: linear-gradient(180deg, #c9473e, #8f2722);
+      color: #fff7df;
+      font: inherit;
+      font-weight: 900;
+      font-size: 1.05rem;
+      padding: 11px 22px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #5f1e1a;
+    }
+
+    .next-button[hidden] {
+      display: none;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: rgba(49, 28, 18, 0.48);
+    }
+
+    .overlay.show {
+      display: grid;
+    }
+
+    .dialog {
+      width: min(92vw, 450px);
+      border: 4px solid var(--red);
+      border-radius: 8px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(181, 56, 49, 0.12), transparent 34%),
+        #fff6dc;
+      padding: 30px 24px;
+      text-align: center;
+      box-shadow: 0 10px 0 rgba(122, 77, 39, 0.5), 0 22px 34px rgba(49, 28, 18, 0.26);
+      animation: fadeUp 260ms ease;
+    }
+
+    .dialog h2 {
+      margin: 0 0 10px;
+      color: var(--red-deep);
+      font-size: 2rem;
+    }
+
+    .dialog p {
+      margin: 0 0 20px;
+      font-size: 1.2rem;
+      font-weight: 900;
+    }
+
+    @keyframes wrongFlash {
+      0%, 100% {
+        filter: none;
+        transform: translateX(0);
+      }
+      45% {
+        filter: drop-shadow(0 0 14px rgba(181, 56, 49, 0.9));
+        transform: translateX(-7px);
+      }
+      70% {
+        transform: translateX(7px);
+      }
+    }
+
+    @keyframes stamp {
+      from {
+        transform: scale(1.26) rotate(-4deg);
+        opacity: 0.55;
+      }
+      to {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+      }
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 660px) {
+      body {
+        padding: 14px;
+      }
+
+      header {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .status {
+        justify-content: stretch;
+      }
+
+      .pill {
+        flex: 1;
+      }
+
+      .card-bank {
+        display: flex;
+        overflow-x: auto;
+        min-height: 94px;
+        padding-bottom: 18px;
+      }
+
+      .word-card {
+        min-width: 62px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="map-link" href="../大冒險地圖/index.html">← 回到大地圖</a>
+  <main class="app">
+    <header>
+      <h1>成語填字</h1>
+      <div class="status" aria-label="遊戲進度">
+        <div class="pill">題目：<span id="questionNumber">1</span>/5</div>
+        <div class="pill">答對：<span id="score">0</span></div>
+      </div>
+    </header>
+
+    <section class="scroll">
+      <section class="idiom" id="idiom" aria-label="成語填空"></section>
+
+      <section class="feedback" aria-live="polite">
+        <p class="hint" id="hint">把下方字卡拖到紅色空格中。</p>
+        <div class="answer-panel" id="answerPanel">
+          <p class="answer-title">✓ 答對！</p>
+          <p class="meaning" id="meaning"></p>
+        </div>
+      </section>
+
+      <h2 class="cards-title">字卡</h2>
+      <section class="card-bank" id="cardBank" aria-label="可拖曳字卡"></section>
+
+      <div class="actions">
+        <button class="next-button" id="nextButton" type="button" hidden>下一題</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="dialog">
+      <h2 id="resultTitle">挑戰完成！</h2>
+      <p>總成績：<span id="finalScore">0</span>/5</p>
+      <button class="restart-button" id="restartButton" type="button">重新挑戰</button>
+    </div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      { 成語: "一鳴驚人", 缺字: [1, 2], 答案: ["鳴", "驚"], 意思: "比喻平時默默無聞，突然有驚人表現。" },
+      { 成語: "風花雪月", 缺字: [1, 3], 答案: ["花", "月"], 意思: "原指四時景色，後比喻浮華空洞的詩文。" },
+      { 成語: "三番五次", 缺字: [1, 3], 答案: ["番", "次"], 意思: "形容次數很多。" },
+      { 成語: "一字千金", 缺字: [1, 3], 答案: ["字", "金"], 意思: "形容文字價值極高。" },
+      { 成語: "畫龍點睛", 缺字: [1, 3], 答案: ["龍", "睛"], 意思: "比喻在關鍵處點明要旨，使內容更加生動有力。" },
+      { 成語: "亡羊補牢", 缺字: [1, 3], 答案: ["羊", "牢"], 意思: "比喻出了差錯以後設法補救，還不算太晚。" },
+      { 成語: "守株待兔", 缺字: [1, 3], 答案: ["株", "兔"], 意思: "比喻拘泥舊法，不知變通，或妄想不勞而獲。" },
+      { 成語: "杯弓蛇影", 缺字: [1, 2], 答案: ["弓", "蛇"], 意思: "比喻疑神疑鬼，自相驚擾。" },
+      { 成語: "刻舟求劍", 缺字: [1, 3], 答案: ["舟", "劍"], 意思: "比喻不懂情況已經改變，仍用老方法處理事情。" },
+      { 成語: "愚公移山", 缺字: [1, 2], 答案: ["公", "移"], 意思: "比喻做事有毅力，不怕困難。" },
+      { 成語: "指鹿為馬", 缺字: [1, 3], 答案: ["鹿", "馬"], 意思: "比喻故意顛倒是非，混淆黑白。" },
+      { 成語: "臥薪嘗膽", 缺字: [1, 3], 答案: ["薪", "膽"], 意思: "形容人刻苦自勵，立志雪恥圖強。" }
+    ];
+
+    const DISTRACTORS = "天地山水日月風雲花鳥魚龍虎馬牛羊心手口目耳書筆詩文金玉石火木林海河春秋冬夏明暗高低遠近";
+    const ROUND_SIZE = 5;
+    const CARD_COUNT = 15;
+
+    const idiomEl = document.getElementById("idiom");
+    const cardBank = document.getElementById("cardBank");
+    const questionNumberEl = document.getElementById("questionNumber");
+    const scoreEl = document.getElementById("score");
+    const hintEl = document.getElementById("hint");
+    const answerPanel = document.getElementById("answerPanel");
+    const meaningEl = document.getElementById("meaning");
+    const nextButton = document.getElementById("nextButton");
+    const resultOverlay = document.getElementById("resultOverlay");
+    const finalScoreEl = document.getElementById("finalScore");
+    const restartButton = document.getElementById("restartButton");
+
+    let roundQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let filledSlots = 0;
+    let audioContext = null;
+    let activeCard = null;
+
+    function shuffle(items) {
+      const copy = [...items];
+      for (let index = copy.length - 1; index > 0; index -= 1) {
+        const randomIndex = Math.floor(Math.random() * (index + 1));
+        [copy[index], copy[randomIndex]] = [copy[randomIndex], copy[index]];
+      }
+      return copy;
+    }
+
+    function getAudioContext() {
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      return audioContext;
+    }
+
+    function playBell() {
+      const ctx = getAudioContext();
+      [660, 990, 1320].forEach((frequency, index) => {
+        const start = ctx.currentTime + index * 0.06;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(frequency, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.12, start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.24);
+      });
+    }
+
+    function buildCards(question) {
+      const answers = [...question.答案];
+      const used = new Set([...question.成語, ...answers]);
+      const distractors = [];
+
+      for (const char of shuffle([...DISTRACTORS])) {
+        if (!used.has(char) && !distractors.includes(char)) {
+          distractors.push(char);
+        }
+        if (distractors.length >= CARD_COUNT - answers.length) break;
+      }
+
+      return shuffle([...answers, ...distractors]).map((char, index) => ({
+        id: `card-${currentIndex}-${index}`,
+        char
+      }));
+    }
+
+    function renderQuestion() {
+      const question = roundQuestions[currentIndex];
+      filledSlots = 0;
+      idiomEl.innerHTML = "";
+      cardBank.innerHTML = "";
+      hintEl.hidden = false;
+      answerPanel.classList.remove("show");
+      nextButton.hidden = true;
+      questionNumberEl.textContent = currentIndex + 1;
+      scoreEl.textContent = score;
+
+      [...question.成語].forEach((char, index) => {
+        const missingIndex = question.缺字.indexOf(index);
+        if (missingIndex >= 0) {
+          const slot = document.createElement("div");
+          slot.className = "slot";
+          slot.textContent = "□";
+          slot.dataset.answer = question.答案[missingIndex];
+          slot.dataset.filled = "false";
+          idiomEl.appendChild(slot);
+          return;
+        }
+
+        const charBox = document.createElement("div");
+        charBox.className = "char";
+        charBox.textContent = char;
+        idiomEl.appendChild(charBox);
+      });
+
+      buildCards(question).forEach((cardInfo) => {
+        cardBank.appendChild(makeWordCard(cardInfo));
+      });
+    }
+
+    function makeWordCard(cardInfo) {
+      const card = document.createElement("button");
+      card.className = "word-card";
+      card.type = "button";
+      card.textContent = cardInfo.char;
+      card.dataset.char = cardInfo.char;
+      card.dataset.home = "bank";
+      card.addEventListener("pointerdown", startDrag);
+      return card;
+    }
+
+    function startDrag(event) {
+      const card = event.currentTarget;
+      if (card.classList.contains("locked")) return;
+
+      getAudioContext();
+      event.preventDefault();
+      activeCard = {
+        el: card,
+        originParent: card.parentElement,
+        originNext: card.nextSibling,
+        pointerId: event.pointerId
+      };
+
+      const rect = card.getBoundingClientRect();
+      card.style.left = `${rect.left + rect.width / 2}px`;
+      card.style.top = `${rect.top + rect.height / 2}px`;
+      card.classList.add("dragging");
+      document.body.appendChild(card);
+      card.setPointerCapture(event.pointerId);
+      moveCard(event.clientX, event.clientY);
+
+      card.addEventListener("pointermove", onDragMove);
+      card.addEventListener("pointerup", endDrag);
+      card.addEventListener("pointercancel", cancelDrag);
+    }
+
+    function onDragMove(event) {
+      if (!activeCard) return;
+      moveCard(event.clientX, event.clientY);
+      markHoveredSlot(event.clientX, event.clientY);
+    }
+
+    function moveCard(x, y) {
+      activeCard.el.style.left = `${x}px`;
+      activeCard.el.style.top = `${y}px`;
+    }
+
+    function markHoveredSlot(x, y) {
+      document.querySelectorAll(".slot").forEach((slot) => slot.classList.remove("drag-over"));
+      const target = document.elementFromPoint(x, y);
+      const slot = target && target.closest(".slot");
+      if (slot && slot.dataset.filled === "false") {
+        slot.classList.add("drag-over");
+      }
+    }
+
+    function endDrag(event) {
+      if (!activeCard) return;
+      const target = document.elementFromPoint(event.clientX, event.clientY);
+      const slot = target && target.closest(".slot");
+      cleanupDragListeners();
+
+      if (slot && slot.dataset.filled === "false") {
+        judgeDrop(activeCard.el, slot);
+      } else {
+        returnCard(activeCard.el);
+      }
+
+      clearActiveCard();
+    }
+
+    function cancelDrag() {
+      if (!activeCard) return;
+      cleanupDragListeners();
+      returnCard(activeCard.el);
+      clearActiveCard();
+    }
+
+    function cleanupDragListeners() {
+      const card = activeCard.el;
+      card.releasePointerCapture(activeCard.pointerId);
+      card.removeEventListener("pointermove", onDragMove);
+      card.removeEventListener("pointerup", endDrag);
+      card.removeEventListener("pointercancel", cancelDrag);
+      document.querySelectorAll(".slot").forEach((slot) => slot.classList.remove("drag-over"));
+    }
+
+    function judgeDrop(card, slot) {
+      if (card.dataset.char === slot.dataset.answer) {
+        lockAnswer(card, slot);
+      } else {
+        flashWrong(card);
+        returnCard(card);
+      }
+    }
+
+    function lockAnswer(card, slot) {
+      playBell();
+      slot.textContent = card.dataset.char;
+      slot.dataset.filled = "true";
+      slot.classList.add("filled");
+      card.classList.remove("dragging");
+      card.classList.add("locked", "correct");
+      card.removeAttribute("style");
+      cardBank.appendChild(card);
+      filledSlots += 1;
+
+      if (filledSlots === 2) {
+        finishQuestion();
+      }
+    }
+
+    function flashWrong(card) {
+      card.classList.remove("wrong");
+      void card.offsetWidth;
+      card.classList.add("wrong");
+      card.addEventListener("animationend", () => {
+        card.classList.remove("wrong");
+      }, { once: true });
+    }
+
+    function returnCard(card) {
+      card.classList.remove("dragging");
+      card.removeAttribute("style");
+      activeCard.originParent.insertBefore(card, activeCard.originNext);
+    }
+
+    function clearActiveCard() {
+      activeCard = null;
+    }
+
+    function finishQuestion() {
+      score += 1;
+      scoreEl.textContent = score;
+      hintEl.hidden = true;
+      meaningEl.textContent = roundQuestions[currentIndex].意思;
+      answerPanel.classList.add("show");
+      nextButton.textContent = currentIndex === ROUND_SIZE - 1 ? "看總成績" : "下一題";
+      nextButton.hidden = false;
+    }
+
+    function nextQuestion() {
+      currentIndex += 1;
+      if (currentIndex >= ROUND_SIZE) {
+        showResult();
+        return;
+      }
+      renderQuestion();
+    }
+
+    function showResult() {
+      localStorage.setItem("cert_idiom", "true");
+      finalScoreEl.textContent = score;
+      resultOverlay.classList.add("show");
+    }
+
+    function startGame() {
+      roundQuestions = shuffle(QUESTIONS).slice(0, ROUND_SIZE);
+      currentIndex = 0;
+      score = 0;
+      resultOverlay.classList.remove("show");
+      renderQuestion();
+    }
+
+    nextButton.addEventListener("click", nextQuestion);
+    restartButton.addEventListener("click", startGame);
+    startGame();
+  </script>
+</body>
+</html>

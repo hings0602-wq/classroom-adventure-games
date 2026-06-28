@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>打怪 RPG 進階版</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #101321;
+      --panel: #20243a;
+      --panel-2: #2d314d;
+      --cyan: #50e3ff;
+      --gold: #ffd45e;
+      --green: #42d96b;
+      --yellow: #ffcf4f;
+      --red: #ff4d5f;
+      --text: #f7fbff;
+      --muted: #aab4d6;
+      --wood: #8a552f;
+      --wood-light: #c88947;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 18% 16%, rgba(80, 227, 255, 0.14), transparent 18%),
+        radial-gradient(circle at 88% 12%, rgba(255, 212, 94, 0.14), transparent 15%),
+        linear-gradient(135deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%) 0 0 / 30px 30px,
+        linear-gradient(180deg, #080a13, var(--bg));
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .map-link {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 35;
+      border: 2px solid var(--cyan);
+      border-radius: 8px;
+      background: rgba(16, 19, 33, 0.92);
+      color: var(--cyan);
+      padding: 9px 12px;
+      text-decoration: none;
+      font-weight: 900;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    body.flash-good {
+      animation: goodFlash 200ms ease;
+    }
+
+    body.shake {
+      animation: shake 300ms ease;
+    }
+
+    body.critical {
+      animation: criticalFlash 420ms ease;
+    }
+
+    .app {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      min-height: calc(100vh - 40px);
+      display: grid;
+      align-content: center;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--cyan);
+      font-size: clamp(1.9rem, 5vw, 3.4rem);
+      letter-spacing: 0;
+      text-shadow: 0 4px 0 #15354d, 0 0 18px rgba(80, 227, 255, 0.35);
+    }
+
+    .coins {
+      min-width: 128px;
+      border: 3px solid #a76e22;
+      border-radius: 8px;
+      background: #3a260d;
+      color: var(--gold);
+      padding: 10px 14px;
+      text-align: center;
+      font-weight: 900;
+      font-size: 1.25rem;
+      box-shadow: 0 5px 0 #6b4215;
+    }
+
+    .coins.bump {
+      animation: coinBump 300ms ease;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .panel {
+      border: 3px solid #4a5689;
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.08), transparent 36%),
+        rgba(32, 36, 58, 0.95);
+      box-shadow: 0 8px 0 #11162c, 0 18px 32px rgba(0, 0, 0, 0.35);
+      padding: clamp(16px, 3vw, 28px);
+    }
+
+    .loading {
+      min-height: 420px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+    }
+
+    .spinner {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 18px;
+      border: 8px solid rgba(80, 227, 255, 0.16);
+      border-top-color: var(--cyan);
+      border-radius: 50%;
+      animation: spin 800ms linear infinite;
+    }
+
+    .battlefield {
+      display: grid;
+      grid-template-columns: 1fr minmax(240px, 0.65fr) 1fr;
+      gap: 18px;
+      align-items: stretch;
+      margin-bottom: 18px;
+    }
+
+    .fighter {
+      border: 3px solid #4a5689;
+      border-radius: 8px;
+      background: rgba(14, 18, 35, 0.76);
+      padding: 16px;
+      min-height: 220px;
+      display: grid;
+      align-content: space-between;
+      text-align: center;
+    }
+
+    .sprite {
+      font-size: clamp(4rem, 12vw, 7rem);
+      line-height: 1;
+      filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.22));
+      transition: transform 180ms ease;
+    }
+
+    .sprite.hit {
+      animation: hitPop 320ms ease;
+    }
+
+    .name {
+      margin: 8px 0;
+      font-size: 1.25rem;
+      font-weight: 900;
+    }
+
+    .hp-label {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+
+    .hpbar {
+      height: 22px;
+      border: 3px solid #080b18;
+      border-radius: 999px;
+      background: #070914;
+      overflow: hidden;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    .hpfill {
+      height: 100%;
+      width: 100%;
+      background: var(--green);
+      transition: width 300ms ease, background 180ms ease;
+    }
+
+    .hpfill.mid {
+      background: var(--yellow);
+    }
+
+    .hpfill.low {
+      background: var(--red);
+      animation: lowPulse 520ms ease-in-out infinite;
+    }
+
+    .versus {
+      display: grid;
+      place-items: center;
+      color: var(--gold);
+      font-weight: 900;
+      font-size: clamp(2rem, 7vw, 4rem);
+      text-shadow: 0 4px 0 #6e311e;
+    }
+
+    .question-box {
+      border: 3px solid var(--cyan);
+      border-radius: 8px;
+      background: rgba(8, 12, 24, 0.82);
+      padding: 18px;
+      margin-bottom: 14px;
+      text-align: center;
+      box-shadow: inset 0 0 24px rgba(80, 227, 255, 0.08);
+    }
+
+    .stage {
+      color: var(--gold);
+      font-weight: 900;
+      margin-bottom: 10px;
+    }
+
+    .question {
+      margin: 0;
+      font-size: clamp(1.2rem, 3vw, 1.7rem);
+      font-weight: 900;
+      line-height: 1.55;
+    }
+
+    .answers {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .answer-btn {
+      min-height: 60px;
+      border: 3px solid #4a5689;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #303956, #202642);
+      color: var(--text);
+      font: inherit;
+      font-weight: 900;
+      text-align: left;
+      padding: 12px 14px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #10162b;
+      transition: transform 120ms ease, border-color 120ms ease, filter 120ms ease;
+    }
+
+    .answer-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: var(--cyan);
+      filter: brightness(1.08);
+    }
+
+    .answer-btn:disabled {
+      cursor: default;
+      opacity: 0.72;
+    }
+
+    .answer-btn.correct {
+      border-color: var(--green);
+      background: linear-gradient(180deg, #277849, #185739);
+    }
+
+    .answer-btn.wrong {
+      border-color: var(--red);
+      background: linear-gradient(180deg, #8e2936, #5b1722);
+    }
+
+    .battle-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .message {
+      min-height: 32px;
+      color: var(--gold);
+      font-weight: 900;
+    }
+
+    .bag-button,
+    .primary-button {
+      border: 3px solid #14182b;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #ffd45e, #c98926);
+      color: #241506;
+      font: inherit;
+      font-weight: 900;
+      padding: 10px 16px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #6b4215;
+    }
+
+    .shop-panel {
+      border-color: #6f4123;
+      background:
+        repeating-linear-gradient(90deg, rgba(78, 42, 19, 0.2) 0 14px, rgba(154, 91, 43, 0.14) 15px 28px),
+        linear-gradient(180deg, var(--wood-light), var(--wood));
+      color: #fff8db;
+    }
+
+    .shop-title {
+      margin: 0 0 8px;
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      color: #fff1b8;
+      text-shadow: 0 3px 0 #6b321d;
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: 18px 0;
+    }
+
+    .item-card {
+      border: 3px solid #5b321d;
+      border-radius: 8px;
+      background: rgba(49, 25, 13, 0.78);
+      padding: 14px;
+      min-height: 210px;
+      display: grid;
+      gap: 8px;
+      align-content: space-between;
+    }
+
+    .item-card h3 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+
+    .item-card p {
+      margin: 0;
+      line-height: 1.5;
+      color: #ffe7b0;
+    }
+
+    .item-card button {
+      border: 2px solid #ffe4a0;
+      border-radius: 8px;
+      background: #2c1930;
+      color: #fff5cf;
+      padding: 10px;
+      font: inherit;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .item-card button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .inventory-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: rgba(5, 7, 14, 0.62);
+    }
+
+    .inventory-modal.show {
+      display: grid;
+    }
+
+    .inventory {
+      width: min(92vw, 480px);
+      border: 3px solid var(--cyan);
+      border-radius: 8px;
+      background: #181d31;
+      padding: 20px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+    }
+
+    .inventory h2 {
+      margin: 0 0 12px;
+      color: var(--cyan);
+    }
+
+    .bag-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 12px 0;
+    }
+
+    .bag-row button,
+    .close-button {
+      border: 2px solid #4a5689;
+      border-radius: 8px;
+      background: #303956;
+      color: var(--text);
+      padding: 8px 12px;
+      font: inherit;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .bag-row button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .critical-text {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      z-index: 25;
+      pointer-events: none;
+      color: #fff3ad;
+      font-size: clamp(2.6rem, 12vw, 7rem);
+      font-weight: 900;
+      text-shadow: 0 5px 0 #9b1827, 0 0 28px rgba(255, 77, 95, 0.8);
+    }
+
+    .critical-text.show {
+      display: grid;
+      animation: criticalText 700ms ease forwards;
+    }
+
+    .end-screen {
+      min-height: 440px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+    }
+
+    .end-screen h2 {
+      margin: 0 0 12px;
+      font-size: clamp(2.2rem, 8vw, 5rem);
+    }
+
+    .win h2 {
+      color: var(--gold);
+      text-shadow: 0 4px 0 #6e3f16;
+    }
+
+    .gameover {
+      background: linear-gradient(180deg, #60151d, #19070b);
+      border-color: #ff7782;
+    }
+
+    .gameover h2 {
+      color: #fff;
+      text-shadow: 0 4px 0 #8e1828;
+    }
+
+    @keyframes spin {
+      to { rotate: 360deg; }
+    }
+
+    @keyframes coinBump {
+      0%, 100% { transform: scale(1); }
+      45% { transform: scale(1.14) rotate(-2deg); }
+    }
+
+    @keyframes hitPop {
+      0%, 100% { transform: translateX(0) scale(1); }
+      35% { transform: translateX(-12px) scale(1.08); }
+      70% { transform: translateX(8px) scale(0.96); }
+    }
+
+    @keyframes lowPulse {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.75); }
+    }
+
+    @keyframes goodFlash {
+      0%, 100% { background-color: transparent; }
+      50% { background-color: rgba(66, 217, 107, 0.18); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-7px, 3px); }
+      40% { transform: translate(7px, -2px); }
+      60% { transform: translate(-4px, -2px); }
+      80% { transform: translate(4px, 2px); }
+    }
+
+    @keyframes criticalFlash {
+      0%, 100% { background-color: transparent; }
+      45% { background-color: rgba(255, 77, 95, 0.24); }
+    }
+
+    @keyframes criticalText {
+      0% { opacity: 0; transform: scale(0.62) rotate(-4deg); }
+      18% { opacity: 1; transform: scale(1.18) rotate(2deg); }
+      72% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: translateY(-40px) scale(0.9); }
+    }
+
+    @media (max-width: 800px) {
+      body {
+        padding: 14px;
+      }
+
+      .topbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .coins {
+        align-self: flex-end;
+      }
+
+      .battlefield,
+      .shop-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .versus {
+        min-height: 54px;
+      }
+
+      .answers {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="map-link" href="../大冒險地圖/index.html">← 回到大地圖</a>
+  <main class="app">
+    <div class="topbar">
+      <h1>打怪 RPG 進階版</h1>
+      <div class="coins" id="coins">💰 0</div>
+    </div>
+
+    <section class="screen active panel loading" id="loadingScreen">
+      <div>
+        <div class="spinner"></div>
+        <h2>讀取題庫中...</h2>
+        <p id="loadingText">正在從 Google Sheets 取得 CSV 題目。</p>
+      </div>
+    </section>
+
+    <section class="screen panel" id="battleScreen">
+      <div class="battlefield">
+        <article class="fighter">
+          <div>
+            <div class="sprite" id="playerSprite">🧙</div>
+            <div class="name">我方巫師</div>
+          </div>
+          <div>
+            <div class="hp-label"><span>HP</span><span id="playerHpText">100/100</span></div>
+            <div class="hpbar"><div class="hpfill" id="playerHpFill"></div></div>
+          </div>
+        </article>
+
+        <div class="versus">VS</div>
+
+        <article class="fighter">
+          <div>
+            <div class="sprite" id="monsterSprite">🐺</div>
+            <div class="name" id="monsterName">野狼</div>
+          </div>
+          <div>
+            <div class="hp-label"><span>HP</span><span id="monsterHpText">100/100</span></div>
+            <div class="hpbar"><div class="hpfill" id="monsterHpFill"></div></div>
+          </div>
+        </article>
+      </div>
+
+      <div class="question-box">
+        <div class="stage" id="stageText">第 1 關</div>
+        <p class="question" id="questionText"></p>
+      </div>
+
+      <div class="answers" id="answers"></div>
+
+      <div class="battle-actions">
+        <button class="bag-button" id="bagButton" type="button">🎒 背包</button>
+        <div class="message" id="message"></div>
+      </div>
+    </section>
+
+    <section class="screen panel shop-panel" id="shopScreen">
+      <h2 class="shop-title">商店</h2>
+      <p id="shopMessage">怪物掉落了金幣！準備下一關前可以購買道具。</p>
+      <div class="shop-grid" id="shopGrid"></div>
+      <button class="primary-button" id="nextStageButton" type="button">前往下一關</button>
+    </section>
+
+    <section class="screen panel end-screen win" id="winScreen">
+      <div>
+        <h2>通關成功！</h2>
+        <p id="winStats"></p>
+        <button class="primary-button" id="restartWinButton" type="button">重新開始</button>
+      </div>
+    </section>
+
+    <section class="screen panel end-screen gameover" id="gameOverScreen">
+      <div>
+        <h2>GAME OVER</h2>
+        <p>巫師倒下了，重新挑戰吧。</p>
+        <button class="primary-button" id="restartLoseButton" type="button">重新開始</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="inventory-modal" id="inventoryModal">
+    <div class="inventory">
+      <h2>🎒 背包</h2>
+      <div class="bag-row">
+        <div>🧪 紅藥水：<strong id="potionCount">0</strong><br>補 50 HP</div>
+        <button id="usePotionButton" type="button">使用</button>
+      </div>
+      <div class="bag-row">
+        <div>💎 攻擊水晶：<strong id="crystalCount">0</strong><br>下一題答對暴擊</div>
+        <span></span>
+      </div>
+      <div class="bag-row">
+        <div>🛡 救命符：<strong id="charmCount">0</strong><br>HP 歸零自動復活</div>
+        <span></span>
+      </div>
+      <button class="close-button" id="closeBagButton" type="button">關閉</button>
+    </div>
+  </div>
+
+  <div class="critical-text" id="criticalText">CRITICAL!</div>
+
+  <script>
+    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSHj9GUAhdllSu57TlYdV5HwOIpdJNRumlfTw0y0O07rLRy7z4NkUBteIy04_v_T41R27aW-1YkJcbO/pub?output=csv";
+
+    const FALLBACK_QUESTIONS = [
+      { question: "「守株待兔」比喻什麼？", correct: "拘泥舊法，不知變通", wrong: ["勤奮耕種", "樂於助人", "勇敢冒險"] },
+      { question: "臺灣最大的湖泊是？", correct: "日月潭", wrong: ["蓮池潭", "澄清湖", "鯉魚潭"] },
+      { question: "下列哪一個朝代由朱元璋建立？", correct: "明", wrong: ["唐", "宋", "清"] },
+      { question: "「床前明月光」的作者是？", correct: "李白", wrong: ["杜甫", "白居易", "王維"] },
+      { question: "水的化學式是？", correct: "H2O", wrong: ["CO2", "O2", "NaCl"] },
+      { question: "成語「畫龍點睛」常用來比喻？", correct: "在關鍵處加上精要內容", wrong: ["畫畫速度很快", "盲目模仿", "半途而廢"] },
+      { question: "地球繞太陽一圈約多久？", correct: "一年", wrong: ["一天", "一個月", "十年"] },
+      { question: "「罷黜百家，獨尊儒術」與哪位漢代皇帝關係最密切？", correct: "漢武帝", wrong: ["漢高祖", "漢文帝", "漢獻帝"] }
+    ];
+
+    const MONSTERS = [
+      { icon: "🐺", name: "野狼", hp: 100 },
+      { icon: "🦂", name: "毒蠍", hp: 100 },
+      { icon: "👹", name: "惡鬼", hp: 100 },
+      { icon: "🐲", name: "巨龍", hp: 100 },
+      { icon: "👑", name: "魔王", hp: 100 }
+    ];
+
+    const SHOP_ITEMS = [
+      { key: "potions", icon: "🧪", name: "紅藥水", desc: "補 50 HP，戰鬥中也能用。", price: 30 },
+      { key: "crystals", icon: "💎", name: "攻擊水晶", desc: "下一題答對暴擊：怪物 -50 HP。", price: 40 },
+      { key: "charms", icon: "🛡", name: "救命符", desc: "HP 歸零時自動復活，剩 1 HP。", price: 80 }
+    ];
+
+    const screens = {
+      loading: document.getElementById("loadingScreen"),
+      battle: document.getElementById("battleScreen"),
+      shop: document.getElementById("shopScreen"),
+      win: document.getElementById("winScreen"),
+      gameover: document.getElementById("gameOverScreen")
+    };
+
+    const coinsEl = document.getElementById("coins");
+    const loadingText = document.getElementById("loadingText");
+    const playerHpText = document.getElementById("playerHpText");
+    const playerHpFill = document.getElementById("playerHpFill");
+    const monsterHpText = document.getElementById("monsterHpText");
+    const monsterHpFill = document.getElementById("monsterHpFill");
+    const monsterSprite = document.getElementById("monsterSprite");
+    const monsterName = document.getElementById("monsterName");
+    const playerSprite = document.getElementById("playerSprite");
+    const stageText = document.getElementById("stageText");
+    const questionText = document.getElementById("questionText");
+    const answersEl = document.getElementById("answers");
+    const messageEl = document.getElementById("message");
+    const shopGrid = document.getElementById("shopGrid");
+    const shopMessage = document.getElementById("shopMessage");
+    const nextStageButton = document.getElementById("nextStageButton");
+    const bagButton = document.getElementById("bagButton");
+    const inventoryModal = document.getElementById("inventoryModal");
+    const closeBagButton = document.getElementById("closeBagButton");
+    const usePotionButton = document.getElementById("usePotionButton");
+    const potionCount = document.getElementById("potionCount");
+    const crystalCount = document.getElementById("crystalCount");
+    const charmCount = document.getElementById("charmCount");
+    const criticalText = document.getElementById("criticalText");
+    const winStats = document.getElementById("winStats");
+    const restartWinButton = document.getElementById("restartWinButton");
+    const restartLoseButton = document.getElementById("restartLoseButton");
+
+    let questionBank = [];
+    let state;
+
+    function resetState() {
+      state = {
+        stage: 0,
+        playerHp: 100,
+        monsterHp: 100,
+        coins: 0,
+        correctCount: 0,
+        usedPotions: 0,
+        inventory: {
+          potions: 0,
+          crystals: 0,
+          charms: 0
+        },
+        currentQuestion: null,
+        locked: false,
+        lastDeathAtOneHp: false
+      };
+    }
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let inQuotes = false;
+
+      for (let index = 0; index < text.length; index += 1) {
+        const char = text[index];
+        const next = text[index + 1];
+
+        if (char === '"' && inQuotes && next === '"') {
+          cell += '"';
+          index += 1;
+        } else if (char === '"') {
+          inQuotes = !inQuotes;
+        } else if (char === "," && !inQuotes) {
+          row.push(cell.trim());
+          cell = "";
+        } else if ((char === "\n" || char === "\r") && !inQuotes) {
+          if (char === "\r" && next === "\n") index += 1;
+          row.push(cell.trim());
+          if (row.some(Boolean)) rows.push(row);
+          row = [];
+          cell = "";
+        } else {
+          cell += char;
+        }
+      }
+
+      row.push(cell.trim());
+      if (row.some(Boolean)) rows.push(row);
+      return rows;
+    }
+
+    function normalizeRows(rows) {
+      return rows.slice(1).map((row) => {
+        const [question, correct, ...wrong] = row;
+        const wrongOptions = wrong.filter((item) => item && item !== "空");
+        return {
+          question,
+          correct,
+          wrong: wrongOptions
+        };
+      }).filter((item) => item.question && item.correct && item.wrong.length > 0);
+    }
+
+    async function loadQuestions() {
+      try {
+        const response = await fetch(CSV_URL, { cache: "no-store" });
+        if (!response.ok) throw new Error("CSV response failed");
+        const text = await response.text();
+        const parsed = normalizeRows(parseCsv(text));
+        if (parsed.length === 0) throw new Error("CSV empty");
+        loadingText.textContent = `題庫讀取成功，共 ${parsed.length} 題。`;
+        return parsed;
+      } catch (error) {
+        loadingText.textContent = "CSV 抓不到，已改用內建範例題庫。";
+        return FALLBACK_QUESTIONS;
+      }
+    }
+
+    function shuffle(items) {
+      const copy = [...items];
+      for (let index = copy.length - 1; index > 0; index -= 1) {
+        const randomIndex = Math.floor(Math.random() * (index + 1));
+        [copy[index], copy[randomIndex]] = [copy[randomIndex], copy[index]];
+      }
+      return copy;
+    }
+
+    function showScreen(name) {
+      Object.values(screens).forEach((screen) => screen.classList.remove("active"));
+      screens[name].classList.add("active");
+    }
+
+    function setMessage(text) {
+      messageEl.textContent = text;
+    }
+
+    function updateCoins(valueChanged = false) {
+      coinsEl.textContent = `💰 ${state.coins}`;
+      if (valueChanged) {
+        coinsEl.classList.remove("bump");
+        void coinsEl.offsetWidth;
+        coinsEl.classList.add("bump");
+      }
+    }
+
+    function updateHpBar(fill, text, hp) {
+      const safeHp = Math.max(0, Math.min(100, hp));
+      fill.style.width = `${safeHp}%`;
+      fill.classList.toggle("mid", safeHp < 50 && safeHp >= 20);
+      fill.classList.toggle("low", safeHp < 20);
+      text.textContent = `${safeHp}/100`;
+    }
+
+    function updateStats() {
+      updateCoins();
+      updateHpBar(playerHpFill, playerHpText, state.playerHp);
+      updateHpBar(monsterHpFill, monsterHpText, state.monsterHp);
+      potionCount.textContent = state.inventory.potions;
+      crystalCount.textContent = state.inventory.crystals;
+      charmCount.textContent = state.inventory.charms;
+      usePotionButton.disabled = state.inventory.potions <= 0 || state.playerHp >= 100 || !screens.battle.classList.contains("active");
+    }
+
+    function startGame() {
+      resetState();
+      showScreen("battle");
+      startStage(0);
+    }
+
+    function startStage(stageIndex) {
+      state.stage = stageIndex;
+      state.monsterHp = MONSTERS[stageIndex].hp;
+      state.locked = false;
+      const monster = MONSTERS[stageIndex];
+      monsterSprite.textContent = monster.icon;
+      monsterName.textContent = monster.name;
+      stageText.textContent = `第 ${stageIndex + 1} 關：${monster.name}`;
+      setMessage("");
+      updateStats();
+      renderQuestion();
+    }
+
+    function getRandomQuestion() {
+      return questionBank[Math.floor(Math.random() * questionBank.length)];
+    }
+
+    function getFillerOptions(source, currentOptions) {
+      const used = new Set(currentOptions);
+      const pool = questionBank.flatMap((item) => [item.correct, ...item.wrong])
+        .filter((item) => item && item !== source.correct && !used.has(item));
+      return shuffle([...new Set(pool)]);
+    }
+
+    function renderQuestion() {
+      state.locked = false;
+      const source = getRandomQuestion();
+      const options = shuffle([source.correct, ...source.wrong.filter((item) => item !== source.correct)]).slice(0, 4);
+      if (!options.includes(source.correct)) {
+        options[Math.floor(Math.random() * options.length)] = source.correct;
+      }
+      while (options.length < 4) {
+        const filler = getFillerOptions(source, options).find(Boolean);
+        if (!filler) break;
+        options.push(filler);
+      }
+
+      state.currentQuestion = {
+        question: source.question,
+        correct: source.correct,
+        options: shuffle(options)
+      };
+
+      questionText.textContent = state.currentQuestion.question;
+      answersEl.innerHTML = "";
+      state.currentQuestion.options.forEach((option, index) => {
+        const button = document.createElement("button");
+        button.className = "answer-btn";
+        button.type = "button";
+        button.textContent = `${String.fromCharCode(65 + index)}. ${option}`;
+        button.dataset.answer = option;
+        button.addEventListener("click", () => answerQuestion(button));
+        answersEl.appendChild(button);
+      });
+    }
+
+    function answerQuestion(button) {
+      if (state.locked) return;
+      state.locked = true;
+      const answer = button.dataset.answer;
+      const isCorrect = answer === state.currentQuestion.correct;
+      disableAnswers();
+
+      if (isCorrect) {
+        handleCorrect(button);
+      } else {
+        handleWrong(button);
+      }
+    }
+
+    function disableAnswers() {
+      answersEl.querySelectorAll("button").forEach((button) => {
+        button.disabled = true;
+        if (button.dataset.answer === state.currentQuestion.correct) {
+          button.classList.add("correct");
+        }
+      });
+    }
+
+    function handleCorrect(button) {
+      const hasCrystal = state.inventory.crystals > 0;
+      const damage = hasCrystal ? 50 : 25;
+      if (hasCrystal) {
+        state.inventory.crystals -= 1;
+        showCritical();
+      }
+
+      button.classList.add("correct");
+      state.correctCount += 1;
+      state.monsterHp = Math.max(0, state.monsterHp - damage);
+      state.coins += 5;
+      monsterSprite.classList.remove("hit");
+      void monsterSprite.offsetWidth;
+      monsterSprite.classList.add("hit");
+      flashBody("flash-good");
+      updateCoins(true);
+      updateStats();
+      setMessage(hasCrystal ? "暴擊成功！怪物受到 50 點傷害，獲得 5 金幣。" : "答對！怪物受到 25 點傷害，獲得 5 金幣。");
+
+      setTimeout(() => {
+        if (state.monsterHp <= 0) {
+          defeatMonster();
+        } else {
+          renderQuestion();
+          setMessage("");
+          updateStats();
+        }
+      }, 850);
+    }
+
+    function handleWrong(button) {
+      button.classList.add("wrong");
+      state.playerHp = Math.max(0, state.playerHp - 25);
+      playerSprite.classList.remove("hit");
+      void playerSprite.offsetWidth;
+      playerSprite.classList.add("hit");
+      flashBody("shake");
+      updateStats();
+      setMessage(`答錯了，正確答案是：${state.currentQuestion.correct}`);
+
+      setTimeout(() => {
+        if (state.playerHp <= 0) {
+          handleDeath();
+        } else {
+          renderQuestion();
+          setMessage("");
+        }
+      }, 2000);
+    }
+
+    function handleDeath() {
+      if (state.inventory.charms > 0) {
+        state.inventory.charms -= 1;
+        state.playerHp = 1;
+        state.lastDeathAtOneHp = true;
+        setMessage("救命符發動！HP 回到 1。");
+        updateStats();
+        setTimeout(() => {
+          renderQuestion();
+          setMessage("");
+        }, 1200);
+        return;
+      }
+
+      if (!state.lastDeathAtOneHp) {
+        state.playerHp = 1;
+        state.monsterHp = MONSTERS[state.stage].hp;
+        state.lastDeathAtOneHp = true;
+        setMessage("沒有救命符，重來該關，HP 變成 1。");
+        updateStats();
+        setTimeout(() => startStage(state.stage), 1600);
+        return;
+      }
+
+      showScreen("gameover");
+    }
+
+    function defeatMonster() {
+      const bonus = Math.floor(Math.random() * 31) + 20;
+      state.coins += bonus;
+      state.lastDeathAtOneHp = false;
+      updateCoins(true);
+      updateStats();
+
+      if (state.stage === MONSTERS.length - 1) {
+        showWin();
+        return;
+      }
+
+      renderShop(bonus);
+      showScreen("shop");
+    }
+
+    function renderShop(bonus) {
+      shopMessage.textContent = `擊敗 ${MONSTERS[state.stage].name}，額外獲得 ${bonus} 金幣！`;
+      nextStageButton.textContent = `前往第 ${state.stage + 2} 關`;
+      shopGrid.innerHTML = "";
+
+      SHOP_ITEMS.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "item-card";
+        card.innerHTML = `
+          <h3>${item.icon} ${item.name}</h3>
+          <p>${item.desc}</p>
+          <p>價格：💰 ${item.price}</p>
+          <button type="button" ${state.coins < item.price ? "disabled" : ""}>購買</button>
+        `;
+        card.querySelector("button").addEventListener("click", () => buyItem(item));
+        shopGrid.appendChild(card);
+      });
+    }
+
+    function buyItem(item) {
+      if (state.coins < item.price) return;
+      state.coins -= item.price;
+      state.inventory[item.key] += 1;
+      updateCoins(true);
+      updateStats();
+      renderShop(0);
+      shopMessage.textContent = `買到 ${item.icon} ${item.name}！`;
+    }
+
+    function usePotion() {
+      if (state.inventory.potions <= 0 || state.playerHp >= 100) return;
+      state.inventory.potions -= 1;
+      state.usedPotions += 1;
+      state.playerHp = Math.min(100, state.playerHp + 50);
+      updateStats();
+      setMessage("使用紅藥水，HP 回復 50。");
+    }
+
+    function showCritical() {
+      flashBody("critical");
+      criticalText.classList.remove("show");
+      void criticalText.offsetWidth;
+      criticalText.classList.add("show");
+    }
+
+    function flashBody(className) {
+      document.body.classList.remove(className);
+      void document.body.offsetWidth;
+      document.body.classList.add(className);
+    }
+
+    function showWin() {
+      localStorage.setItem("cert_warrior", "true");
+      winStats.innerHTML = `
+        答對題數：<strong>${state.correctCount}</strong><br>
+        剩餘金幣：<strong>${state.coins}</strong><br>
+        使用藥水：<strong>${state.usedPotions}</strong> 瓶
+      `;
+      showScreen("win");
+    }
+
+    bagButton.addEventListener("click", () => {
+      updateStats();
+      inventoryModal.classList.add("show");
+    });
+
+    closeBagButton.addEventListener("click", () => {
+      inventoryModal.classList.remove("show");
+    });
+
+    inventoryModal.addEventListener("click", (event) => {
+      if (event.target === inventoryModal) {
+        inventoryModal.classList.remove("show");
+      }
+    });
+
+    usePotionButton.addEventListener("click", () => {
+      usePotion();
+      updateStats();
+    });
+
+    nextStageButton.addEventListener("click", () => {
+      showScreen("battle");
+      startStage(state.stage + 1);
+    });
+
+    restartWinButton.addEventListener("click", startGame);
+    restartLoseButton.addEventListener("click", startGame);
+
+    async function init() {
+      showScreen("loading");
+      questionBank = await loadQuestions();
+      setTimeout(startGame, 650);
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 能做什麼｜Claude + Antigravity</title>
+  <style>
+    :root {
+      --bg: #111318;
+      --panel: #191d25;
+      --panel-2: #202635;
+      --text: #f5efe7;
+      --muted: #c8bfb4;
+      --line: #343a46;
+      --accent: #f2b66d;
+      --accent-2: #85d4c8;
+      --rose: #f08f8f;
+      --shadow: rgba(0, 0, 0, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 0%, rgba(242, 182, 109, 0.16), transparent 32rem),
+        linear-gradient(135deg, #101218 0%, #171922 58%, #101318 100%);
+      font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+      line-height: 1.7;
+    }
+
+    a {
+      color: var(--accent-2);
+    }
+
+    .wrap {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    header {
+      min-height: 78vh;
+      display: grid;
+      align-items: center;
+      padding: 56px 0 36px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 0.86rem;
+    }
+
+    h1 {
+      margin: 10px 0 18px;
+      font-size: clamp(2.6rem, 6vw, 5.8rem);
+      line-height: 1.02;
+      letter-spacing: 0;
+    }
+
+    .lead {
+      max-width: 62ch;
+      color: var(--muted);
+      font-size: 1.16rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    .pill {
+      border: 1px solid rgba(242, 182, 109, 0.5);
+      color: var(--text);
+      background: rgba(242, 182, 109, 0.11);
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .snapshot {
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(32, 38, 53, 0.96), rgba(25, 29, 37, 0.96));
+      border-radius: 8px;
+      padding: 22px;
+      box-shadow: 0 22px 60px var(--shadow);
+    }
+
+    .window-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--rose);
+    }
+
+    .dot:nth-child(2) {
+      background: var(--accent);
+    }
+
+    .dot:nth-child(3) {
+      background: var(--accent-2);
+    }
+
+    .task {
+      border: 1px solid var(--line);
+      background: rgba(17, 19, 24, 0.55);
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+
+    .task strong {
+      display: block;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    section {
+      padding: 34px 0;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 18px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: clamp(1.65rem, 3vw, 2.35rem);
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .note {
+      color: var(--muted);
+      margin: 0;
+      max-width: 48ch;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .card {
+      min-height: 100%;
+      border: 1px solid var(--line);
+      background: rgba(25, 29, 37, 0.88);
+      border-radius: 8px;
+      padding: 18px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.18);
+    }
+
+    .card h3 {
+      margin: 0 0 8px;
+      color: var(--accent);
+      font-size: 1.12rem;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .example {
+      display: block;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .wide {
+      grid-column: span 2;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .plugin {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .rank {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #21170d;
+      font-weight: 900;
+    }
+
+    .dos {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    ul {
+      margin: 10px 0 0;
+      padding-left: 1.2rem;
+      color: var(--muted);
+    }
+
+    li + li {
+      margin-top: 8px;
+    }
+
+    footer {
+      color: var(--muted);
+      padding: 36px 0 54px;
+      border-top: 1px solid var(--line);
+      margin-top: 28px;
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 880px) {
+      header {
+        min-height: auto;
+      }
+
+      .hero,
+      .grid,
+      .steps,
+      .dos {
+        grid-template-columns: 1fr;
+      }
+
+      .wide {
+        grid-column: auto;
+      }
+
+      .section-title {
+        display: block;
+      }
+
+      .note {
+        margin-top: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap hero">
+      <div>
+        <div class="eyebrow">Claude + Antigravity for Teachers</div>
+        <h1>AI 能做什麼</h1>
+        <p class="lead">你好，我是 Claude；接上 Antigravity 後，我不只會聊天，還能像一位坐在你旁邊的數位助教：幫你規劃、寫作、整理檔案、做網頁教材、檢查內容，並把可看的成品直接放到資料夾裡。</p>
+        <div class="hero-actions">
+          <span class="pill">教材製作</span>
+          <span class="pill">班級經營</span>
+          <span class="pill">家長溝通</span>
+          <span class="pill">課堂活動</span>
+        </div>
+      </div>
+      <div class="snapshot" aria-label="Antigravity 工作流程示意">
+        <div class="window-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <div class="task">
+          <strong>你說</strong>
+          幫我做一份五年級自然「水溶液」複習遊戲。
+        </div>
+        <div class="task">
+          <strong>我做</strong>
+          規劃題目、建立 HTML、設計互動、測試按鈕、整理檔案。
+        </div>
+        <div class="task">
+          <strong>你得到</strong>
+          可以直接投影或分享給學生的本地網頁教材。
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <div class="section-title">
+        <h2>我是誰，接上 Antigravity 後能做什麼</h2>
+        <p class="note">Antigravity 是一個讓 AI 能在編輯器、終端機與瀏覽器中完成任務的工作環境。</p>
+      </div>
+      <div class="steps">
+        <div class="card">
+          <h3>我是你的內容夥伴</h3>
+          <p>我能把零散想法整理成課程大綱、講義、學習單、考題、回饋語、家長通知與活動流程。</p>
+          <span class="example">例：把「下週要教分數加減」變成 40 分鐘教案、板書重點與差異化練習。</span>
+        </div>
+        <div class="card">
+          <h3>我是你的製作助教</h3>
+          <p>在 Antigravity 裡，我可以建立檔案、編輯網頁、調整版面、檢查錯誤，讓作品真的出現在資料夾中。</p>
+          <span class="example">例：把班級闖關題目做成可點選、可計分的互動網頁。</span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">
+        <h2>我能協助老師的事</h2>
+        <p class="note">每一項都可以從一句話開始，再一起修到適合你的班級。</p>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <h3>出考卷與題庫</h3>
+          <p>依年級、單元、難度、題型產生題目，也能附詳解與配分。</p>
+          <span class="example">例：出一份國小六年級「速率」10 題選擇、5 題應用題。</span>
+        </div>
+        <div class="card">
+          <h3>教材與簡報</h3>
+          <p>把課本重點改寫成投影片大綱、講義、圖表說明或互動網頁。</p>
+          <span class="example">例：把防災教育做成 15 分鐘班會簡報腳本。</span>
+        </div>
+        <div class="card">
+          <h3>學習單與作業</h3>
+          <p>設計引導題、分層練習、延伸挑戰與回家作業。</p>
+          <span class="example">例：做三種難度的閱讀理解學習單，給不同程度學生使用。</span>
+        </div>
+        <div class="card">
+          <h3>班級經營</h3>
+          <p>協助制定班規、獎勵制度、座位安排原則與衝突處理話術。</p>
+          <span class="example">例：設計「小組合作加分制度」與每週反思表。</span>
+        </div>
+        <div class="card">
+          <h3>家長聯絡</h3>
+          <p>把事情說得清楚、溫和、有界線，並依情境調整語氣。</p>
+          <span class="example">例：寫一則關於作業缺交的 Line 訊息，避免責備但提出具體做法。</span>
+        </div>
+        <div class="card">
+          <h3>差異化教學</h3>
+          <p>替同一概念設計基礎、標準、挑戰三種任務。</p>
+          <span class="example">例：同一篇文章做低、中、高三份提問單。</span>
+        </div>
+        <div class="card">
+          <h3>評量規準</h3>
+          <p>建立 rubrics、同儕互評表、口頭報告評分表與自評單。</p>
+          <span class="example">例：做一份「自然專題海報」四等第評分規準。</span>
+        </div>
+        <div class="card">
+          <h3>行政文件</h3>
+          <p>整理會議紀錄、活動計畫、通知單與成果報告。</p>
+          <span class="example">例：把校外教學流程改寫成家長通知與學生提醒清單。</span>
+        </div>
+        <div class="card">
+          <h3>課堂互動活動</h3>
+          <p>設計暖身、分組任務、搶答、闖關與反思出口票。</p>
+          <span class="example">例：做一個「成語接龍」小組競賽規則與題庫。</span>
+        </div>
+        <div class="card wide">
+          <h3>資料整理與格式轉換</h3>
+          <p>將雜亂文字整理成表格、清單、公告、逐字稿摘要或可貼到簡報的重點。</p>
+          <span class="example">例：把家長會討論內容整理成待辦事項、負責人與截止日期。</span>
+        </div>
+        <div class="card">
+          <h3>程式與小遊戲</h3>
+          <p>做簡單網頁、互動測驗、計分遊戲、抽籤器與班級工具。</p>
+          <span class="example">例：建立「隨機點名器」或「注音配對遊戲」。</span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">
+        <h2>老師最值得裝的擴充功能</h2>
+        <p class="note">若 Antigravity 市集中名稱略有不同，可以用關鍵字搜尋；安裝前請優先選官方或高評價來源。</p>
+      </div>
+      <div class="grid">
+        <div class="card plugin">
+          <div class="rank">1</div>
+          <div>
+            <h3>Chinese Language Pack</h3>
+            <p>把介面切成繁體或中文，降低第一次使用的摩擦，課堂示範時也比較不容易卡住。</p>
+          </div>
+        </div>
+        <div class="card plugin">
+          <div class="rank">2</div>
+          <div>
+            <h3>Live Preview / Live Server</h3>
+            <p>做 HTML 教材時能立刻預覽結果，很適合課堂上快速修改字卡、題目與版面。</p>
+          </div>
+        </div>
+        <div class="card plugin">
+          <div class="rank">3</div>
+          <div>
+            <h3>Prettier</h3>
+            <p>自動整理程式碼格式，讓學生作品更乾淨，也方便老師檢查哪裡多了或少了符號。</p>
+          </div>
+        </div>
+        <div class="card plugin">
+          <div class="rank">4</div>
+          <div>
+            <h3>Markdown Preview</h3>
+            <p>用 Markdown 快速寫講義、通知單、會議紀錄，右側就能預覽排版。</p>
+          </div>
+        </div>
+        <div class="card plugin">
+          <div class="rank">5</div>
+          <div>
+            <h3>PDF / Office Viewer</h3>
+            <p>在同一個工作區查看參考文件、學習單或表格，減少視窗切換。</p>
+          </div>
+        </div>
+        <div class="card plugin">
+          <div class="rank">6</div>
+          <div>
+            <h3>GitLens 或版本管理工具</h3>
+            <p>保存作品歷程，適合課堂專題、學生分組作品與老師自己的教材版本管理。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">
+        <h2>怎麼跟我說話，回答會最好</h2>
+        <p class="note">把我當成助教：給目標、對象、限制與範例，我就能更準。</p>
+      </div>
+      <div class="dos">
+        <div class="card">
+          <h3>Do</h3>
+          <ul>
+            <li>說明年級、科目、單元與時間：例如「四年級國語，40 分鐘」。</li>
+            <li>給我你的目的：複習、補救、評量、引起動機或親師溝通。</li>
+            <li>指定格式：表格、講義、公告、HTML 小遊戲、10 題測驗。</li>
+            <li>告訴我語氣：正式、溫柔、活潑、給家長、給學生。</li>
+            <li>把初稿貼給我，請我改短、改清楚、改成學生看得懂。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Don't</h3>
+          <ul>
+            <li>不要只說「幫我做教材」，改說「給誰用、用多久、要達成什麼」。</li>
+            <li>不要一次塞太多不相干任務，先做一份，再請我延伸。</li>
+            <li>不要直接相信所有答案，專有名詞、法規與校內規定要再確認。</li>
+            <li>不要放入學生個資；可用「學生 A」「家長 B」取代真名。</li>
+            <li>不要害怕要求重做：可以說「太難了」「更口語」「改成表格」。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      這份頁面是本地 HTML 教材範例。建議老師把 AI 生成內容視為初稿，再依班級狀況、校內規範與學生需求調整。
+    </div>
+  </footer>
+</body>
+</html>
